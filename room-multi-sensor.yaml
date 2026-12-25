@@ -1,0 +1,132 @@
+esphome:
+  name: room-multi-sensor
+  friendly_name: Room Multi Sensor
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+
+web_server:
+  port: 80
+
+wifi:
+  ssid: "YOUR_WIFI_SSID"
+  password: "YOUR_WIFI_PASSWORD"
+  ap:
+    ssid: "Room-Sensor-Fallback"
+
+captive_portal:
+
+i2c:
+  - id: bus_a
+    sda: GPIO21
+    scl: GPIO22
+    frequency: 400kHz
+    scan: true
+  - id: bus_b
+    sda: GPIO26
+    scl: GPIO27
+    frequency: 100kHz
+    scan: true
+
+uart:
+  id: ld2420_uart
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 115200
+
+ld2420:
+  uart_id: ld2420_uart
+
+font:
+  - file: "gfonts://Roboto"
+    id: font_small
+    size: 12
+  - file: "gfonts://Roboto@700"
+    id: font_large
+    size: 20
+
+sensor:
+  - platform: aht10
+    i2c_id: bus_b
+    variant: AHT20
+    temperature:
+      name: "Room Temperature"
+      id: room_temp
+    humidity:
+      name: "Room Humidity"
+      id: room_humidity
+    update_interval: 15s
+
+  - platform: bmp280_i2c
+    i2c_id: bus_b
+    address: 0x77
+    pressure:
+      name: "Barometric Pressure"
+      id: air_pressure
+    update_interval: 15s
+
+  - platform: ld2420
+    moving_distance:
+      name: "Radar Distance"
+      id: radar_dist
+
+binary_sensor:
+  - platform: ld2420
+    has_target:
+      name: "Room Presence"
+      id: room_presence
+
+text_sensor:
+  - platform: ld2420
+    fw_version:
+      name: "Radar Firmware"
+
+select:
+  - platform: ld2420
+    operating_mode:
+      name: "Radar Operating Mode"
+
+number:
+  - platform: ld2420
+    presence_timeout:
+      name: "Presence Timeout"
+    min_gate_distance:
+      name: "Min Gate Distance"
+    max_gate_distance:
+      name: "Max Gate Distance"
+
+display:
+  - platform: ssd1306_i2c
+    i2c_id: bus_a
+    model: "SH1106 128x64"
+    address: 0x3C
+    update_interval: 1s
+    lambda: |-
+      if (id(room_temp).has_state()) {
+        it.printf(0, 0, id(font_large), "%.1fC", id(room_temp).state);
+      } else {
+        it.print(0, 0, id(font_large), "--.-C");
+      }
+
+      if (id(room_humidity).has_state()) {
+        it.printf(128, 0, id(font_large), TextAlign::TOP_RIGHT, "%.0f%%", id(room_humidity).state);
+      }
+
+      if (id(air_pressure).has_state()) {
+        it.printf(0, 28, id(font_small), "Press: %.1f hPa", id(air_pressure).state);
+      }
+
+      if (id(room_presence).state) {
+        it.printf(0, 46, id(font_small), "OCCUPIED (%.0f cm)", id(radar_dist).state);
+      } else {
+        it.print(0, 46, id(font_small), "Room Clear");
+      }
