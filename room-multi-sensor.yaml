@@ -18,8 +18,8 @@ web_server:
   port: 80
 
 wifi:
-  ssid: "YOUR_WIFI_SSID"
-  password: "YOUR_WIFI_PASSWORD"
+  ssid: "PLUSNET-2CA5KF"
+  password: "4pJhDiVtMaJT4u"
   ap:
     ssid: "Room-Sensor-Fallback"
 
